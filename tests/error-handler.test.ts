@@ -32,4 +32,18 @@ describe("error handler", () => {
     expect(response.text).not.toContain("secret123");
     expect(logSpy).toHaveBeenCalledOnce();
   });
+
+  it("returns 400 JSON for broken JSON and does not log the body", async () => {
+    const logSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await request(app)
+      .post("/health")
+      .set("Content-Type", "application/json")
+      .send('{"password": "secret123"');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: { code: "BAD_REQUEST", message: "Invalid request", details: [] } });
+    expect(response.text).not.toContain("secret123");
+    expect(logSpy).not.toHaveBeenCalled();
+  });
 });
