@@ -1,25 +1,44 @@
 import type { RequestHandler } from "express";
 import type { ZodType } from "zod";
-import { ValidationError } from "../errors/app.error";
+import { ValidationError, type ErrorDetail } from "../errors/app.error";
 
 interface RequestSchemas {
   body?: ZodType;
+  query?: ZodType;
+  params?: ZodType;
 }
 
 export const validate = (schemas: RequestSchemas): RequestHandler => (req, _res, next) => {
-  if (schemas.body) {
-    const result = schemas.body.safeParse(req.body);
+  const details: ErrorDetail[] = [];
 
-    if (!result.success) {
-      const details = result.error.issues.map((issue) => ({
-        path: ["body", ...issue.path].join("."),
-        message: issue.message,
-      }));
-      throw new ValidationError(details);
+  const check = (part: keyof RequestSchemas, value: unknown): unknown => {
+    const schema = schemas[part];
+    if (!schema) {
+      return value;
     }
 
-    req.body = result.data;
+    const result = schema.safeParse(value);
+    if (result.success) {
+      return result.data;
+    }
+
+    for (const issue of result.error.issues) {
+      details.push({ path: [part, ...issue.path].join("."), message: issue.message });
+    }
+    return value;
+  };
+
+  const body = check("body", req.body);
+  const query = check("query", req.query);
+  const params = check("params", req.params);
+
+  if (details.length > 0) {
+    throw new ValidationError(details);
   }
 
+  req.body = body;
+  // Express 5 makes req.query read-only, so "req.query = query" would throw.
+  Object.defineProperty(req, "query", { value: query, writable: true, configurable: true, enumerable: true });
+  Object.defineProperty(req, "params", { value: params, writable: true, configurable: true, enumerable: true });
   next();
 };
