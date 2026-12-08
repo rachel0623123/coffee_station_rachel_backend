@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import type { ZodType } from "zod";
+import { z, type ZodType } from "zod";
 import { ValidationError, type ErrorDetail } from "../errors/app.error";
 
 interface RequestSchemas {
@@ -12,11 +12,14 @@ export const validate = (schemas: RequestSchemas): RequestHandler => (req, _res,
   const details: ErrorDetail[] = [];
 
   const check = (part: keyof RequestSchemas, value: unknown): unknown => {
-    const schema = schemas[part];
+    let schema = schemas[part];
     if (!schema) {
       return value;
     }
-
+    // Unknown body fields are always rejected, also when a route writes z.object().
+    if (part === "body" && schema instanceof z.ZodObject) {
+      schema = schema.strict();
+    }
     const result = schema.safeParse(value);
     if (result.success) {
       return result.data;

@@ -27,6 +27,10 @@ testApp.get(
   },
 );
 
+testApp.post("/teas", validate({ body: z.object({ name: z.string() }) }), (req, res) => {
+  res.json(req.body);
+});
+
 testApp.use(errorHandler);
 
 describe("validate body", () => {
@@ -61,6 +65,13 @@ describe("validate body", () => {
 
     expect(response.status).toBe(400);
     expect(response.body.error.details[0].path).toBe("body");
+  });
+
+  it("rejects an unknown field even if the route used z.object", async () => {
+    const response = await request(testApp).post("/teas").send({ name: "Green", role: "admin" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.details).toEqual([{ path: "body", message: 'Unrecognized key: "role"' }]);
   });
 });
 
