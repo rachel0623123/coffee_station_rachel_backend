@@ -1,9 +1,5 @@
-import { PrismaPg } from "@prisma/adapter-pg";
-import { env } from "../src/config/env";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { prisma } from "../src/lib/prisma";
 import { categories, products } from "./seed-data";
-
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: env.DATABASE_URL }) });
 
 const main = async () => {
   for (const name of categories) {
