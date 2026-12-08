@@ -1,13 +1,13 @@
 export interface SeedProduct {
   name: string;
-  category: string;
+  category: (typeof categories)[number];
   priceCents: number;
   rating: number;
   imageFile: string;
   description: string;
 }
 
-export const categories = ["Coffee", "Tea", "Breakfast", "Desserts", "Combos"];
+export const categories = ["Coffee", "Tea", "Breakfast", "Desserts", "Combos"] as const;
 
 export const products: SeedProduct[] = [
   {
