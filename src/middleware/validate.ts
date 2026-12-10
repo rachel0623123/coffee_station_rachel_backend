@@ -8,7 +8,9 @@ interface RequestSchemas {
   params?: ZodType;
 }
 
-export const validate = (schemas: RequestSchemas): RequestHandler => (req, _res, next) => {
+export const validate = <Params, Query>(
+  schemas: RequestSchemas,
+): RequestHandler<Params, unknown, unknown, Query> => (req, _res, next) => {
   const details: ErrorDetail[] = [];
 
   const check = (part: keyof RequestSchemas, value: unknown): unknown => {
